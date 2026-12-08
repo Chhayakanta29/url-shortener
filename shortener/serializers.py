@@ -20,3 +20,10 @@ class ShortURLSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError("This short code is already taken")
 
         return value
+
+    def validate_expires_at(self, value):
+        from django.utils import timezone
+
+        if value and value <= timezone.now():
+            raise serializers.ValidationError("Expiration date must be in the future.")
+        return value
