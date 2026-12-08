@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404, redirect
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -6,6 +6,10 @@ from rest_framework import status
 from .models import ShortURL
 from .serializers import ShortURLSerializer
 from .utils import generate_short_code
+
+from django.utils import timezone
+from django.db.models import F
+from django.http import HttpResponseGone
 
 # Create your views here.
 
@@ -30,3 +34,16 @@ class CreateShortURLView(APIView):
                 status = status.HTTP_503_SERVICE_UNAVAILABLE
             )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class RedirectURLView(APIView):
+    def get(self, request, short_code):
+        short_url = get_object_or_404(ShortURL, short_code=short_code)
+
+        if short_url.expires_at and short_url.expires_at <= timezone.now():
+            return HttpResponseGone("This Short URL has expired.")
+
+        ShortURL.objects.filter(id=short_url.id).update(
+            click_count = F('click_count') + 1
+        )
+
+        return redirect(short_url.original_url)
