@@ -1,0 +1,32 @@
+from django.shortcuts import render
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+
+from .models import ShortURL
+from .serializers import ShortURLSerializer
+from .utils import generate_short_code
+
+# Create your views here.
+
+class CreateShortURLView(APIView):
+    def post(self, request):
+        serializer = ShortURLSerializer(data=request.data)
+        if serializer.is_valid():
+            for _ in range(5):
+                short_code = generate_short_code()
+
+                if not ShortURL.objects.filter(short_code=short_code).exists():
+                    short_url = serializer.save(short_code=short_code)
+
+                    return Response({
+                        "id" : short_url.id,
+                        "original_url" : short_url.original_url,
+                        "short_code" : short_url.short_code,
+                        "short_url" : f"http://127.0.0.1:8000/{short_url.short_code}"
+                    }, status = status.HTTP_201_CREATED)
+            return Response(
+                {"error" : "Could not generate a unqiue short code. Try again."},
+                status = status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
