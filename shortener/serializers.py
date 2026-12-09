@@ -1,11 +1,13 @@
 from rest_framework import serializers
 from .models import ShortURL
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 
 class ShortURLSerializer(serializers.ModelSerializer):
     class Meta:
         model = ShortURL
         fields = ['id','original_url','short_code','created_at','expires_at','click_count']
-        read_only_fields = ['id','short_code','created_at','click_count']
+        read_only_fields = ['id','created_at','click_count']
 
     def validate_short_code(self,value):
         if value:
@@ -27,3 +29,14 @@ class ShortURLSerializer(serializers.ModelSerializer):
         if value and value <= timezone.now():
             raise serializers.ValidationError("Expiration date must be in the future.")
         return value
+
+class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only = True, required=True, validators=[validate_password])
+
+    class Meta:
+        model = User
+        fields = ['id','username','email','password']
+
+    def create(self,validated_data):
+        user = User.objects.create_user(username=validated_data['username'],email=validated_data['email'],password=validated_data['password'])
+        return user

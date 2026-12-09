@@ -2,9 +2,10 @@ from django.shortcuts import render, get_object_or_404, redirect
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 
 from .models import ShortURL
-from .serializers import ShortURLSerializer
+from .serializers import ShortURLSerializer, RegisterSerializer
 from .utils import generate_short_code
 
 from django.utils import timezone
@@ -14,19 +15,20 @@ from django.http import HttpResponseGone
 # Create your views here.
 
 class CreateShortURLView(APIView):
+    permission_classes = [IsAuthenticated]
     def post(self, request):
         serializer = ShortURLSerializer(data=request.data)
         if serializer.is_valid():
             custom_code = serializer.validated_data.get('short_code')
 
             if custom_code:
-                short_url = serializer.save()
+                short_url = serializer.save(user=request.user)
 
             else:
                 for _ in range(5):
                     short_code = generate_short_code()
                     if not ShortURL.objects.filter(short_code = short_code).exists():
-                        short_url = serializer.save(short_code = short_code)
+                        short_url = serializer.save(short_code = short_code, user=request.user)
                         break
                 else:
                     return Response(
@@ -53,3 +55,18 @@ class RedirectURLView(APIView):
         )
 
         return redirect(short_url.original_url)
+
+class RegisterView(APIView):
+    permission_classes = []
+    def post(self,request):
+        serializer = RegisterSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                "message" : "User registered successfully",
+                "username" : serializer.data['username']
+            },status = status.HTTP_201_CREATED)
+        return Response(
+            serializer.errors,
+            status = status.HTTP_400_BAD_REQUEST
+        )
