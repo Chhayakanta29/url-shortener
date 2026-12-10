@@ -7,4 +7,5 @@ urlpatterns = [
     path('auth/register/', RegisterView.as_view(), name = 'register'),
     path('auth/login/',TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('auth/token/refresh/',TokenRefreshView.as_view(), name='token_refresh'),
+    path('urls/<int:pk>/', CreateShortURLView.as_view(), name='url-detail'),
 ]

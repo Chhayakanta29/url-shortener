@@ -43,6 +43,25 @@ class CreateShortURLView(APIView):
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    def get(self, request, pk=None):
+        if pk is not None:
+            short_url = get_object_or_404(
+                ShortURL, id=pk, user=request.user
+            )
+            serializer = ShortURLSerializer(short_url)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        
+        short_urls = ShortURL.objects.filter(user=request.user).order_by('-created_at')
+        serializer = ShortURLSerializer(short_urls,many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, pk):
+        short_url = get_object_or_404(ShortURL, id = pk, user=request.user)
+        short_url.delete()
+        return Response({"message":"Short URL deleted successfully."},status = status.HTTP_200_OK)
+
+    
+    
 class RedirectURLView(APIView):
     def get(self, request, short_code):
         short_url = get_object_or_404(ShortURL, short_code=short_code)
