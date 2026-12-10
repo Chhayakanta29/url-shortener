@@ -60,6 +60,13 @@ class CreateShortURLView(APIView):
         short_url.delete()
         return Response({"message":"Short URL deleted successfully."},status = status.HTTP_200_OK)
 
+    def patch(self,request, pk):
+        short_url = get_object_or_404(ShortURL, id=pk, user=request.user)
+        serializer = ShortURLSerializer(short_url, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     
 class RedirectURLView(APIView):
