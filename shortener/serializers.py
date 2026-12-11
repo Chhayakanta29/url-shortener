@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import ShortURL
+from .models import ShortURL, URLClick
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 
@@ -45,3 +45,9 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self,validated_data):
         user = User.objects.create_user(username=validated_data['username'],email=validated_data['email'],password=validated_data['password'])
         return user
+
+class URLClickSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = URLClick
+        fields = ['clicked_at','referrer','user_agent']
+        

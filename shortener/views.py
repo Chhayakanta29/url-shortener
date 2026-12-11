@@ -4,8 +4,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .models import ShortURL
-from .serializers import ShortURLSerializer, RegisterSerializer
+from .models import ShortURL, URLClick
+from .serializers import ShortURLSerializer, RegisterSerializer, URLClickSerializer
 from .utils import generate_short_code
 
 from django.utils import timezone
@@ -76,10 +76,10 @@ class RedirectURLView(APIView):
         if short_url.expires_at and short_url.expires_at <= timezone.now():
             return HttpResponseGone("This Short URL has expired.")
 
-        ShortURL.objects.filter(id=short_url.id).update(
-            click_count = F('click_count') + 1
+        URLClick.objects.create(short_url=short_url, referrer=request.META.get('HTTP_REFERER',''), user_agent=request.META.get('HTTP_USER_AGENT',''))
+        ShortURL.objects.filter(id = short_url.id).update(
+            click_count = F('click_count')+1
         )
-
         return redirect(short_url.original_url)
 
 class RegisterView(APIView):
@@ -96,3 +96,18 @@ class RegisterView(APIView):
             serializer.errors,
             status = status.HTTP_400_BAD_REQUEST
         )
+
+class URLAnalyticsView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self,request, pk):
+        short_url = get_object_or_404(ShortURL, id=pk, user=request.user)
+        clicks = short_url.clicks.order_by('-clicked_at')
+        click_serializer = URLClickSerializer(clicks,many=True)
+        data = {
+            "short_url_id":short_url.id,
+            "short_code":short_url.short_code,
+            "original_url" : short_url.original_url,
+            "total_clicks" : short_url.click_count,
+            "clicks" : click_serializer.data
+        }
+        return Response(data,status=status.HTTP_200_OK)
